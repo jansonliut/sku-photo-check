@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>SKU Photo Check · 商品拍摄核对</title>
+<style>
+:root{--ink:#16273b;--muted:#52657c;--border:#dbe2ea;--blue:#204fae;--paper:#fff;--grey:#f5f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--grey);color:var(--ink);font:1rem/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main,nav,footer{width:min(92%,1160px);margin:auto}
+header{border-bottom:1px solid var(--border);background:white}
+nav,.brand,.bar,.head,.tools,.row,.buttons,.lang,.private,.bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav,.head,.bar,.row,.bottom{justify-content:space-between}
+nav{min-height:70px;padding:12px 0}
+.brand{font-size:1.18rem;letter-spacing:-.04em;font-weight:770}
+.private{font-size:.875rem;color:#325b52;margin-right:15px}
+svg{flex-shrink:0}
+button,input,textarea{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 15px;background:var(--paper);font-weight:560;font-size:.94rem;cursor:pointer;border:1px solid var(--border);border-radius:8px}
+button:hover:not(:disabled){background:#edf4ff;border-color:#a8c2ea;color:var(--blue)}
+button:disabled{opacity:.43;cursor:default}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #85aef7;outline-offset:1px}
+.lang,.filters{background:#edf1f7;border-radius:9px;gap:2px;padding:3px;display:inline-flex;align-items:center}
+.lang button,.filters button{font-size:.875rem;color:var(--muted);border:none;background:transparent;border-radius:6px;padding:6px 12px}
+.lang button[aria-pressed=true],.filters button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #182d5021;color:var(--blue);font-weight:650}
+.head{margin:33px 0 25px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.6rem,3vw,2rem);line-height:1.3;letter-spacing:-.035em}
+h2{font-size:1.1rem;display:flex;align-items:center;gap:8px}
+p{font-size:.94rem;color:var(--muted);margin-top:6px}
+#demo{color:var(--blue);border-color:#bdcee9}
+.cards,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+section,.card{background:#fff;border:1px solid var(--border);border-radius:15px;box-shadow:0 2px 5px #1b315002}
+.card{padding:21px 23px;display:flex;flex-direction:column;min-width:0}
+.row{min-height:38px}
+.row button{padding:6px 10px;font-size:.89rem}
+.card p{min-height:3em;margin:8px 0 12px}
+textarea{resize:vertical;width:100%;padding:12px 14px;border:1px solid #ced8e6;background:#fbfcff;border-radius:9px;min-height:130px;line-height:1.55;font-size:.96rem;font-family:Consolas,ui-monospace,"Microsoft YaHei",monospace;tab-size:3}
+textarea::placeholder{color:#718199;opacity:1}
+.meta{font-size:.85rem;color:var(--muted);margin-top:9px}
+details{margin:12px 0 24px;font-size:.9rem;color:var(--muted)}
+summary{cursor:pointer;width:fit-content;font-weight:600;color:var(--blue)}
+details p{max-width:89ch;line-height:1.7}
+#errors{white-space:pre-wrap;color:#96330e;background:#ffefe6;padding:13px 16px;border-radius:10px;font-size:.94rem;margin:14px 0;max-height:190px;overflow:auto}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:20px 0;border-bottom:1px solid var(--border)}
+.stats>div{padding-left:clamp(14px,3vw,32px)}
+.stats>div+div{border-left:1px solid var(--border)}
+.stats span{display:block;color:var(--muted);font-size:.9rem}
+.stats b{display:block;font-size:1.8rem;line-height:1.2;margin-top:5px;font-variant-numeric:tabular-nums}
+.good{color:#137159}.warn{color:#ae470d}.dup{color:#8040b6}
+.bar{padding:18px 23px}
+#download{background:var(--blue);color:white;border-color:var(--blue)}
+#download:hover:not(:disabled){background:#163b89}
+#result{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.94rem}
+#result thead th{font-size:.88rem;font-weight:540;background:#f6f8fc;color:var(--muted);text-align:left}
+#result th,#result td{padding:13px 20px;vertical-align:top;overflow-wrap:anywhere;border-block:1px solid #e8edf3}
+#result tr:last-child td{border-bottom:0}
+#result th:first-child{width:19%}#result th:nth-child(2){width:23%}#result th:nth-child(3){width:20%}
+#result td:first-child{font-weight:660}
+#result td:nth-child(4){white-space:pre-wrap;font-size:.9rem;color:#41566d}
+.badge{display:inline-block;font-size:.84rem;background:#e4f6ee;padding:3px 9px;border-radius:7px;font-weight:610}
+.badge.warn{background:#fff0e0}.badge.dup{background:#f2ebff}.badge.other{background:#eef1f6;color:#475a71}
+.bottom{border-top:1px solid var(--border);font-size:.875rem;color:var(--muted);padding:14px 23px}
+.bottom button{padding:4px 12px}
+.empty{text-align:center;padding:38px 15px!important;color:var(--muted);font-weight:450!important}
+footer{padding:22px 0 32px;font-size:.87rem;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:820px){
+.cards{gap:13px}.card{padding:14px}.private{display:none}.head{margin:23px 0 18px}
+.bar{padding:14px}.filters button{padding:6px 9px}
+#result th,#result td{padding:11px 12px}
+}
+@media(max-width:670px){
+.cards{grid-template-columns:1fr}.card p{min-height:0}.brand{font-size:1rem;gap:6px}.brand svg{width:29px}
+.lang button{font-size:.84rem;padding:5px 9px}nav{min-height:58px}
+textarea{font-size:1rem;min-height:105px;height:110px}.head p{margin-bottom:4px}
+.row{min-height:30px}.row h2{font-size:1rem}.head button{padding:7px 11px}
+.stats{grid-template-columns:1fr 1fr;row-gap:17px;padding:14px 0}
+.stats b{font-size:1.5rem}.stats>div:nth-child(3){border-left:0}
+.bar,.bottom{padding:13px}.filters{flex-wrap:wrap}.filters button{font-size:.85rem;padding:5px 8px}#download{width:100%}
+#result thead{display:none}#result,#result tbody{display:block}
+#result tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--border);padding:14px;gap:9px}
+#result td{display:block;border:none;padding:0;font-size:.94rem}
+#result td:not(.empty)::before{font-size:.8rem;display:block;color:var(--muted);font-weight:400;content:attr(data-label);margin-bottom:3px}
+#result .empty{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<header><nav>
+ <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#204fae"/><g stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14V8h6m8 0h6v6M8 22v6h6m8 0h6v-6"/><path d="m12 18 4 4 8-9" stroke="#bdedce"/></g></svg>SKU Photo Check</div>
+ <div class="tools"><span class="private"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="8" width="12" height="10" rx="2"/><path d="M6 8V6a4 4 0 018 0v2"/></svg><span data-copy="private"></span></span>
+ <div class="lang"><button id="zh" lang="zh-CN">中文</button><button id="en" lang="en">EN</button></div></div>
+</nav></header>
+<main>
+ <div class="head"><div><h1 data-copy="title"></h1><p data-copy="intro"></p></div>
+  <div class="buttons"><button id="demo" data-copy="demo"></button><button id="clear" data-copy="clear"></button></div>
+ </div>
+ <div class="cards">
+  <div class="card">
+   <div class="row"><h2><label for="sheet" data-copy="sheet"></label></h2></div>
+   <p id="planHint" data-copy="planHint"></p>
+   <textarea id="sheet" spellcheck="false" aria-describedby="planHint" rows="5"></textarea>
+   <div id="sheetCount" class="meta"></div>
+  </div>
+  <div class="card">
+   <div class="row"><h2><label for="names" data-copy="names"></label></h2><button id="choose" data-copy="choose"></button></div>
+   <p id="photoHint" data-copy="photoHint"></p>
+   <input id="files" type="file" multiple hidden>
+   <textarea id="names" spellcheck="false" aria-describedby="photoHint" rows="5"></textarea>
+   <div id="fileCount" class="meta"></div>
+  </div>
+ </div>
+ <details><summary data-copy="rules"></summary><p data-copy="instructions"></p><p data-copy="formats"></p></details>
+ <div role="alert" id="errors" hidden></div>
+ <section>
+  <div class="stats">
+   <div><span data-copy="ok"></span><b class="good" id="okCount">0</b></div>
+   <div><span data-copy="missing"></span><b class="warn" id="missingCount">0</b></div>
+   <div><span data-copy="duplicate"></span><b class="dup" id="duplicateCount">0</b></div>
+   <div><span data-copy="unknown"></span><b id="unknownCount">0</b></div>
+  </div>
+  <div class="bar">
+   <div class="filters" id="filters">
+    <button data-filter="issues" data-copy="issues"></button>
+    <button data-filter="missing" data-copy="onlyMissing"></button>
+    <button data-filter="all" data-copy="all"></button>
+   </div>
+   <button id="download" disabled><svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 13v4h14v-4"/></svg><span data-copy="download"></span></button>
+  </div>
+  <table id="result"><thead><tr><th data-copy="sku"></th><th data-copy="view"></th><th data-copy="status"></th><th data-copy="file"></th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="bottom"><span id="summary" aria-live="polite"></span><div class="buttons" id="pager" hidden><button id="prev" data-copy="prev"></button><span id="page"></span><button id="next" data-copy="next"></button></div></div>
+ </section>
+</main>
+<footer data-copy="foot"></footer>
+<script id="core">
+const PhotoCheck=(()=>{
+ 'use strict';
+ const extensions='jpg jpeg png webp avif heic heif tif tiff gif bmp dng cr2 cr3 nef arw raf orf rw2';
+ const supported=new Set(extensions.split(' '));
+ const valid=/^[\p{L}\p{N}][\p{L}\p{N}\p{M}_.-]{0,99}$/u;
+ const key=v=>v.normalize('NFC');
+ const limits={items:10000,lines:20000,chars:2000000};
+ function parse(sheet){
+   const expected=new Map(),skuLines=new Map(),errors=[];
+   if(sheet.length>limits.chars)return {expected,errors:[{kind:'limit'}],count:0};
+   const lines=sheet.split(/\r\n?|\n/);
+   let count=0;
+   for(let i=0;i<lines.length;i++){
+     const raw=lines[i].trim();
+     if(!raw)continue;
+     const line=i+1;
+     if(++count>limits.items||expected.size>=limits.lines){errors.push({kind:'limit'});break}
+     const parts=lines[i].replace(/^\uFEFF/,'').split(/[,，\t]/).map(v=>key(v.trim()));
+     if(parts.length<2||parts.some(v=>!valid.test(v)||v.endsWith('.'))){
+       errors.push({line,kind:'format'});continue
+     }
+     const [sku,...views]=parts;
+     if(skuLines.has(sku)){
+       errors.push({line,kind:'repeated',earlier:skuLines.get(sku)});continue
+     }
+     if(views.length+expected.size>limits.lines){errors.push({kind:'limit'});break}
+     skuLines.set(sku,line);
+     for(const view of views){
+       const stem=sku+'_'+view;
+       if(expected.has(stem)){
+         const other=expected.get(stem);
+         errors.push({line,kind:other.sku===sku?'repeatView':'ambiguous',earlier:other.line});continue
+       }
+       expected.set(stem,{sku,view,line,stem});
+     }
+   }
+   return {expected,errors,count};
+ }
+ function audit(sheet,rawNames){
+   const {expected,errors,count}=parse(sheet);
+   const names=rawNames.length>limits.chars?[]:rawNames.split(/\r\n?|\n/).filter(n=>n.trim());
+   if(names.length>limits.lines||rawNames.length>limits.chars)errors.push({kind:'limit'});
+   const summary={ok:0,missing:0,duplicate:0,unknown:0};
+   const results=[];
+   if(!errors.length&&expected.size){
+     const found=new Map(),extras=[];
+     for(const name of names){
+       const dot=name.lastIndexOf('.');
+       const stem=key(name.slice(0,dot)),ext=name.slice(dot+1).toLowerCase();
+       if(dot<1||!supported.has(ext)||!expected.has(stem)){
+         extras.push({sku:'',view:'',files:[name],status:'unknown'});continue
+       }
+       if(!found.has(stem))found.set(stem,[]);
+       found.get(stem).push(name);
+     }
+     for(const [stem,{sku,view}] of expected){
+       const files=found.get(stem)||[];
+       const status=files.length===1?'ok':files.length?'duplicate':'missing';
+       results.push({sku,view,status,files});
+       summary[status]++;
+     }
+     results.push(...extras);summary.unknown=extras.length;
+   }
+   return {results,summary,errors,count,planned:expected.size,received:names.length};
+ }
+ function csvCell(v){
+   let s=String(v??'');
+   if(/^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]|^[\r\n\t]/u.test(s.normalize('NFKC')))s="'"+s;
+   return '"'+s.replaceAll('"','""')+'"';
+ }
+ function csv(result,labels){
+   if(result.errors.length||!result.planned)throw new Error('Invalid shot list');
+   const matrix=[[labels.sku,labels.view,labels.status,labels.expected,labels.file]];
+   for(const r of result.results){
+     if(r.status==='ok')continue;
+     for(const name of r.files.length?r.files:['']){
+       matrix.push([r.sku,r.view,labels[r.status],r.sku?r.sku+'_'+r.view:'',name]);
+     }
+   }
+   return '\uFEFF'+matrix.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+ }
+ return Object.freeze({extensions,parse,audit,csv,csvCell});
+})();
+</script>
+<script>
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const copy={
+ zh:{
+   title:'商品拍摄核对',intro:'对照货号和拍摄角度，找出缺图、重号与未登记的文件。',demo:'载入示例',clear:'清空',private:'仅在本机比对文件名',
+   sheet:'拍摄清单',names:'实拍文件名',choose:'选择文件',planHint:'每行一个货号，后面依次写出所需角度。用逗号或制表符分隔，不要表头。',photoHint:'每行粘贴一个文件名，或选择本地文件追加到列表。只取文件名，不读取图片内容。',
+   rules:'命名规则与限制',instructions:'按「货号_角度.扩展名」精确匹配。货号和角度区分大小写，每项最多 100 个字符。首字为文字或数字，可含短横线、下划线和点，末尾不能是点。空行跳过。货号重复、同款角度重复或两种写法生成同名时，请先修改清单。货号最多 1 万个，角度总数和文件数分别不超过 2 万。每个输入框最多 200 万个字符。',formats:'扩展名忽略大小写，支持 '+PhotoCheck.extensions.toUpperCase()+'。请粘贴文件名，不含路径或引号。没有匹配或不支持的文件都会列入未登记。不同扩展名占用同一角度也会报重号。',
+   ok:'已齐角度',missing:'缺少角度',duplicate:'重号角度',unknown:'未登记文件',issues:'全部异常',onlyMissing:'仅缺图',all:'全部记录',download:'导出补拍与异常 CSV',sku:'货号',view:'拍摄角度',status:'状态',expected:'预期文件名（不含扩展名）',file:'相关文件',prev:'上一页',next:'下一页',
+   foot:'文件名只在本页处理，刷新即清空。核对结果不判断画面内容、清晰度或文件是否损坏。导出包含全部异常，与筛选无关。在表格软件中请将货号列按文本导入，以保留前导零。',
+   empty:'先填写拍摄清单，或载入示例。',complete:'当前筛选下没有记录。',invalid:'请先修正输入问题。',missingFile:'需要补拍',format:'请使用「货号,角度1,角度2」格式，检查字符和空列。',repeatView:'同一货号的角度重复。',limit:'超出输入上限，请分批核对。',repeated:'此货号重复，首次出现于第 {n} 行。',ambiguous:'文件名有歧义，与第 {n} 行重合。',overwrite:'替换当前清单及文件名？',reset:'清空清单和文件名？',breaks:'所选文件名中有换行或纯空格，无法逐行处理。本次没有追加文件。'
+ },
+ en:{
+   title:'Product shot list checker',intro:'Match filenames to planned SKU views and spot gaps, conflicts and unlisted files.',demo:'Load demo',clear:'Clear',private:'Local filename check',
+   sheet:'Shot list',names:'Photo filenames',choose:'Choose files',planHint:'Enter one SKU and all required views per line, separated by commas or tabs. Omit the header.',photoHint:'Paste one filename per line or choose files to append their names. Image contents stay unread.',
+   rules:'Naming rules and limits',instructions:'Use SKU_view.extension. SKU and view are case sensitive, with up to 100 characters each. Start with a letter or number. Hyphens, underscores and periods are allowed except for a final period. Blank lines are skipped. Correct repeated SKUs, repeated views or ambiguous filename combinations before exporting. Limit each batch to 10,000 SKUs, 20,000 planned views and 20,000 files. Each input accepts up to 2 million characters.',formats:'Supported extensions are case insensitive: '+PhotoCheck.extensions.toUpperCase()+'. Paste names without paths or quotes. Unsupported or unmatched files appear as unlisted. Two files for one view count as a conflict even with different extensions.',
+   ok:'Complete views',missing:'Missing views',duplicate:'Conflicting views',unknown:'Unlisted files',issues:'All issues',onlyMissing:'Missing only',all:'All records',download:'Export reshoots & issues CSV',sku:'SKU',view:'View',status:'Status',expected:'Expected stem',file:'Related file',prev:'Previous',next:'Next',
+   foot:'Names stay on this page and are cleared on reload. This check cannot verify photo content, quality or corruption. The CSV covers all issues, regardless of filters. Import the SKU column as text to keep leading zeros.',
+   empty:'Enter a shot list or load the demo.',complete:'No records match this filter.',invalid:'Correct the input issues above.',missingFile:'Reshoot needed',format:'Use SKU,view1,view2. Check for invalid characters or empty fields.',repeatView:'Repeated view for this SKU.',limit:'Input limit exceeded. Split this batch.',repeated:'Repeated SKU, first listed on line {n}.',ambiguous:'This filename also matches line {n}.',overwrite:'Replace the current shot list and filenames?',reset:'Clear the shot list and filenames?',breaks:'A filename contains a line break or only spaces. No files were added.'
+ }};
+ const labels={zh:{ok:'已齐',missing:'缺图',duplicate:'重号',unknown:'未登记'},en:{ok:'Complete',missing:'Missing',duplicate:'Conflict',unknown:'Unlisted'}};
+ const demo={zh:['001,正面,背面,细节\n灯-02,正面,背面','001_正面.jpg\n001_细节.jpg\n001_细节.png\n灯-02_正面.JPG\n灯-02_背面.jpg\n003_正面.jpg'],en:['001,front,back,detail\nLAMP-02,front,back','001_front.jpg\n001_detail.jpg\n001_detail.png\nLAMP-02_front.JPG\nLAMP-02_back.jpg\n003_front.jpg']};
+ const total=25;
+ let lang=navigator.language.toLowerCase().startsWith('zh')?'zh':'en',mode='issues',page=0,result;
+ const text=(id,value)=>{$(id).textContent=value};
+ const hasInput=()=>$('sheet').value.trim()||$('names').value.trim();
+ function language(code){
+   lang=code; const l=copy[lang];
+   document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+   document.title='SKU Photo Check · '+l.title;
+   document.querySelectorAll('[data-copy]').forEach(el=>{el.textContent=l[el.dataset.copy]});
+   for(const id of ['zh','en'])$(id).setAttribute('aria-pressed',String(id===lang));
+   $('sheet').placeholder=demo[lang][0];$('names').placeholder=demo[lang][1].split('\n').slice(0,3).join('\n');
+   update();
+ }
+ function update(){
+   result=PhotoCheck.audit($('sheet').value,$('names').value);
+   const {count,planned,received,summary,errors}=result,l=copy[lang],zh=lang==='zh';
+   text('errors',errors.slice(0,12).map(e=>(e.line?(zh?'第 '+e.line+' 行　':'Line '+e.line+' · '):'')+l[e.kind].replace('{n}',e.earlier)).join('\n')+(errors.length>12?'\n…':''));
+   $('errors').hidden=!errors.length;
+   $('download').disabled=!!errors.length||!planned||!summary.missing&&!summary.duplicate&&!summary.unknown;
+   $('clear').disabled=!hasInput();
+   text('sheetCount',errors.length?l.invalid:zh?count+' 款 · 应拍 '+planned+' 个角度':count+' SKUs · '+planned+' planned views');
+   text('fileCount',zh?'已列出 '+received+' 个文件':received+' filenames listed');
+   for(const key of Object.keys(summary))text(key+'Count',errors.length?'—':summary[key]);
+   page=0;draw();
+ }
+ function draw(){
+   const l=copy[lang],zh=lang==='zh',all=result.results;
+   const list=all.filter(r=>mode==='all'||(mode==='issues'?r.status!=='ok':r.status==='missing'));
+   const pages=Math.max(1,Math.ceil(list.length/total));
+   page=Math.max(0,Math.min(page,pages-1));
+   document.querySelectorAll('[data-filter]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.filter===mode)));
+   $('rows').replaceChildren();
+   if(!list.length){
+     const td=$('rows').insertRow().insertCell();td.colSpan=4;td.className='empty';
+     td.textContent=result.errors.length?l.invalid:!result.planned?l.empty:l.complete;
+   }
+   for(const item of list.slice(page*total,(page+1)*total)){
+     const tr=$('rows').insertRow();
+     const fields=[item.sku||'—',item.view||'—',labels[lang][item.status],item.files.join('\n')||l.missingFile];
+     fields.forEach((value,i)=>{
+       const cell=tr.insertCell();cell.dataset.label=l[['sku','view','status','file'][i]];
+       if(i!==2){cell.textContent=value;return}
+       const b=document.createElement('span');
+       b.className='badge '+({ok:'good',missing:'warn',duplicate:'dup',unknown:'other'}[item.status]);
+       b.textContent=value;cell.append(b);
+     });
+   }
+   text('summary',zh?'当前 '+list.length+' 条 · 共 '+all.length+' 条':list.length+' of '+all.length+' records');
+   text('page',(page+1)+' / '+pages);$('pager').hidden=pages===1;
+   $('prev').disabled=page===0;$('next').disabled=page===pages-1;
+ }
+ $('zh').onclick=()=>language('zh');$('en').onclick=()=>language('en');
+ $('sheet').oninput=$('names').oninput=update;
+ $('choose').onclick=()=>$('files').click();
+ $('files').onchange=()=>{
+   const incoming=Array.from($('files').files,file=>file.name);$('files').value='';
+   if(!incoming.length)return;
+   if(incoming.some(name=>/[\r\n]/.test(name)||!name.trim()))return alert(copy[lang].breaks);
+   const before=$('names').value;
+   $('names').value=before+(before&&!before.endsWith('\n')?'\n':'')+incoming.join('\n');update();
+ };
+ function reset(values){
+   $('sheet').value=values[0];$('names').value=values[1];mode='issues';update();
+ }
+ $('demo').onclick=()=>{if(!hasInput()||confirm(copy[lang].overwrite))reset(demo[lang])};
+ $('clear').onclick=()=>{if(!hasInput()||confirm(copy[lang].reset))reset(['',''])};
+ for(const el of document.querySelectorAll('[data-filter]'))el.onclick=()=>{mode=el.dataset.filter;page=0;draw()};
+ $('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()};
+ $('download').onclick=()=>{
+   const data=PhotoCheck.csv(result,{...copy[lang],...labels[lang]});
+   const blob=new Blob([data],{type:'text/csv;charset=utf-8'});
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.download=lang==='zh'?'补拍与异常清单.csv':'reshoots-and-issues.csv';
+   a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ };
+ language(lang);
+})();
+</script>
+</body></html>
