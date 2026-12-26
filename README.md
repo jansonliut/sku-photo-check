@@ -1,12 +1,12 @@
 # 齐片 · 商品拍摄核对 | SKU photo checker
 
-[下载单文件工具 / Download HTML](https://github.com/jansonliut/sku-photo-check/releases/latest/download/sku-photo-check.html) · 中文 / English · 离线运行 · 无需安装
+[在线核对 / Open checker](https://qipian-studio.janson124.chatgpt.site/check) · [离线下载 / Download HTML](https://github.com/jansonliut/sku-photo-check/releases/latest/download/sku-photo-check.html) · 中文 / English · 无需安装
 
 摄影棚收工前，核对每款的正面、背面、细节图是否拍齐。把异常清单发给摄影师，保留货号前导零。
 
 ## 一分钟试用
 
-1. 下载后用电脑浏览器打开，点 **载入示例**。也可直接保存仓库中的 `index.html`。
+1. 在线打开或下载后用电脑浏览器打开，点 **载入示例**。也可直接保存仓库中的 `index.html`。
 2. 左侧输入计划，每行一个货号及所需角度，逗号或制表符分隔，不带表头。
 3. 右侧粘贴文件名，每行一个，或点 **选择文件**。使用 `货号_角度.扩展名`，货号和角度区分大小写。选择文件会追加已有列表。
 4. 检查缺图、重号和未登记项。导出的 CSV 含全部异常，筛选仅影响预览。在表格软件中把货号列作为文本导入。
@@ -30,6 +30,36 @@
 Open the [download](https://github.com/jansonliut/sku-photo-check/releases/latest/download/sku-photo-check.html) in a browser and choose **EN → Load demo**. Enter one row per product such as `001,front,back,detail`. Paste filenames like `001_front.jpg`, one per line, or choose local files. The tool reads names only, runs offline, and exports missing views, conflicting filenames and unlisted files in a UTF-8 CSV. Import SKUs as text. Inspect image quality and identity separately.
 
 Run the regression tests with `node --test test.cjs`. No dependencies are required.
+
+## Four files, one missing view
+
+**四张图也会漏拍。** 两款各要正反面，A01 的正面同时导出了 JPG 和 PNG。下面的例子可以直接复制到空白核对页中试算。
+
+Paste this plan in **Shot list** on a blank [checker page](https://qipian-studio.janson124.chatgpt.site/check). Select **EN** if needed.
+
+```text
+A01,front,back
+A02,front,back
+```
+
+Paste these four lines in **Photo filenames**. No images are needed.
+
+```text
+A01_front.jpg
+A01_front.png
+A02_front.jpg
+A02_back.jpg
+```
+
+| Expected view | Files found | What to do |
+|---|---:|---|
+| A01_front | 2 | Inspect both versions and keep the approved one. |
+| A01_back | 0 | Ask for the back view. |
+| A02_front and A02_back | 1 each | Verify the photos before release. |
+
+The checker groups filenames by their stem, keeping every match in an array. A table with just one filename per key would silently overwrite one front view. Export the issues CSV to see both conflicting names and the missing view.
+
+To simulate a corrected delivery, remove `A01_front.png` from the list and add `A01_back.jpg`. All four views now have a single match. For real work, check the actual replacement image before clearing the issue. Renaming a front photo cannot supply a missing back view.
 
 ## 需要代整理？
 
