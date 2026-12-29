@@ -25,6 +25,19 @@
 
 工具只读取文件名。照片内容、错款、颜色和损坏情况仍需人工确认。刷新即清空，请先导出。支持一万款、两万个计划角度及两万个文件名。个人和团队均可免费在本机使用。
 
+## 供应商交齐了四张，为什么还报缺图？
+
+假设夹克款号是 `JKT-06`，正面、侧面、背面、细节依次编为 `01` 到 `04`。在[核对页](https://qipian-studio.janson124.chatgpt.site/check)左侧填入 `JKT-06,01,02,03,04`，右侧粘贴下面四行。
+
+```text
+JKT-06_01.jpg
+JKT-06_02.jpg
+JKT-06_3.jpg
+JKT-06_04.jpg
+```
+
+清单会同时报出缺少 `JKT-06_03` 和未登记的 `JKT-06_3.jpg`。先打开第三张看一眼。如果确实是这款夹克的背面，补上序号前面的零再核对，四张就齐了。如果拍的是别的角度，保留原图并向供应商要背面图。
+
 ## English
 
 Open the [download](https://github.com/jansonliut/sku-photo-check/releases/latest/download/sku-photo-check.html) in a browser and choose **EN → Load demo**. Enter one row per product such as `001,front,back,detail`. Paste filenames like `001_front.jpg`, one per line, or choose local files. The tool reads names only, runs offline, and exports missing views, conflicting filenames and unlisted files in a UTF-8 CSV. Import SKUs as text. Inspect image quality and identity separately.
@@ -64,3 +77,5 @@ To simulate a corrected delivery, remove `A01_front.png` from the list and add `
 ## 需要代整理？
 
 [齐片商品图整理服务](https://qipian-studio.janson124.chatgpt.site/?source=github#ask) 提供按款核单、统一命名与尺寸、校样、补图单和可交付的 ZIP。首批 ¥39，最多 20 款且 50 张，一套规格、一次修正。前三位客户可各试排两张。
+
+拿不准供应商的编号怎么对？在表单里选「确认命名规则」，收到确认邮件后，回复一组脱敏的原文件名和目标文件名即可，先不用发照片。
