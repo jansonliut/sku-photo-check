@@ -51,6 +51,11 @@ details p{max-width:89ch;line-height:1.7}
 .stats b{display:block;font-size:1.8rem;line-height:1.2;margin-top:5px;font-variant-numeric:tabular-nums}
 .good{color:#137159}.warn{color:#ae470d}.dup{color:#8040b6}
 .bar{padding:18px 23px}
+.sets{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:15px 23px;background:#f0f8f6;border-bottom:1px solid #d3e5df}
+.sets p{font-size:.875rem;margin:2px 0 0}
+.sets b,#exportSets{color:#12634d}
+#exportSets{border-color:#96cbbd}
+footer a{color:var(--blue);text-underline-offset:.2em}
 #download{background:var(--blue);color:white;border-color:var(--blue)}
 #download:hover:not(:disabled){background:#163b89}
 #result{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.94rem}
@@ -79,7 +84,7 @@ textarea{font-size:1rem;min-height:105px;height:110px}.head p{margin-bottom:4px}
 .row{min-height:30px}.row h2{font-size:1rem}.head button{padding:7px 11px}
 .stats{grid-template-columns:1fr 1fr;row-gap:17px;padding:14px 0}
 .stats b{font-size:1.5rem}.stats>div:nth-child(3){border-left:0}
-.bar,.bottom{padding:13px}.filters{flex-wrap:wrap}.filters button{font-size:.85rem;padding:5px 8px}#download{width:100%}
+.bar,.bottom,.sets{padding:13px}.filters{flex-wrap:wrap}.filters button{font-size:.85rem;padding:5px 8px}#download,#exportSets{width:100%}
 #result thead{display:none}#result,#result tbody{display:block}
 #result tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--border);padding:14px;gap:9px}
 #result td{display:block;border:none;padding:0;font-size:.94rem}
@@ -122,6 +127,10 @@ textarea{font-size:1rem;min-height:105px;height:110px}.head p{margin-bottom:4px}
    <div><span data-copy="duplicate"></span><b class="dup" id="duplicateCount">0</b></div>
    <div><span data-copy="unknown"></span><b id="unknownCount">0</b></div>
   </div>
+  <div id="setPanel" class="sets" hidden>
+   <div><b id="setSummary"></b><p data-copy="setHint" id="setHint"></p></div>
+   <button id="exportSets" data-copy="exportSets" aria-describedby="setHint" disabled></button>
+  </div>
   <div class="bar">
    <div class="filters" id="filters">
     <button data-filter="issues" data-copy="issues"></button>
@@ -134,7 +143,7 @@ textarea{font-size:1rem;min-height:105px;height:110px}.head p{margin-bottom:4px}
   <div class="bottom"><span id="summary" aria-live="polite"></span><div class="buttons" id="pager" hidden><button id="prev" data-copy="prev"></button><span id="page"></span><button id="next" data-copy="next"></button></div></div>
  </section>
 </main>
-<footer data-copy="foot"></footer>
+<footer><div data-copy="foot"></div><p><a data-copy="service" href="https://qipian-studio.janson124.chatgpt.site/?source=offline#ask" target="_blank" rel="noopener noreferrer"></a></p></footer>
 <script id="core">
 const PhotoCheck=(()=>{
  'use strict';
@@ -217,7 +226,23 @@ const PhotoCheck=(()=>{
    }
    return '\uFEFF'+matrix.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
  }
- return Object.freeze({extensions,parse,audit,csv,csvCell});
+ function completeSets(result){
+   if(result.errors.length||!result.planned)return {count:0,rows:[]};
+   const hold=new Set();
+   for(const r of result.results){
+     if(r.status==='missing'||r.status==='duplicate')hold.add(r.sku);
+   }
+   const rows=result.results.filter(r=>r.status==='ok'&&!hold.has(r.sku));
+   return {count:result.count-hold.size,rows};
+ }
+ function setsCsv(result,labels){
+   const {rows}=completeSets(result);
+   if(!rows.length)throw new Error('No complete sets');
+   const table=[[labels.sku,labels.view,labels.file]];
+   for(const r of rows)table.push([r.sku,r.view,r.files[0]]);
+   return '\uFEFF'+table.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+ }
+ return Object.freeze({extensions,parse,audit,csv,csvCell,completeSets,setsCsv});
 })();
 </script>
 <script>
@@ -226,20 +251,22 @@ const PhotoCheck=(()=>{
  const $=id=>document.getElementById(id);
  const copy={
  zh:{
+   exportSets:'导出齐套款 CSV',setHint:'每个角度都只匹配一个文件才算齐套。交图前请看图确认。',service:'需要按款改名、统一尺寸和打包？查看齐片两张试排说明（联网打开）',
    title:'商品拍摄核对',intro:'对照货号和拍摄角度，找出缺图、重号与未登记的文件。',demo:'载入示例',clear:'清空',private:'仅在本机比对文件名',
    sheet:'拍摄清单',names:'实拍文件名',choose:'选择文件',planHint:'每行一个货号，后面依次写出所需角度。用逗号或制表符分隔，不要表头。',photoHint:'每行粘贴一个文件名，或选择本地文件追加到列表。只取文件名，不读取图片内容。',
    rules:'命名规则与限制',instructions:'按「货号_角度.扩展名」精确匹配。货号和角度区分大小写，每项最多 100 个字符。首字为文字或数字，可含短横线、下划线和点，末尾不能是点。空行跳过。货号重复、同款角度重复或两种写法生成同名时，请先修改清单。货号最多 1 万个，角度总数和文件数分别不超过 2 万。每个输入框最多 200 万个字符。',formats:'扩展名忽略大小写，支持 '+PhotoCheck.extensions.toUpperCase()+'。请粘贴文件名，不含路径或引号。没有匹配或不支持的文件都会列入未登记。不同扩展名占用同一角度也会报重号。',
    ok:'已齐角度',missing:'缺少角度',duplicate:'重号角度',unknown:'未登记文件',issues:'全部异常',onlyMissing:'仅缺图',all:'全部记录',download:'导出补拍与异常 CSV',sku:'货号',view:'拍摄角度',status:'状态',expected:'预期文件名（不含扩展名）',file:'相关文件',prev:'上一页',next:'下一页',
-   foot:'文件名只在本页处理，刷新即清空。核对结果不判断画面内容、清晰度或文件是否损坏。导出包含全部异常，与筛选无关。在表格软件中请将货号列按文本导入，以保留前导零。',
-   empty:'先填写拍摄清单，或载入示例。',complete:'当前筛选下没有记录。',invalid:'请先修正输入问题。',missingFile:'需要补拍',format:'请使用「货号,角度1,角度2」格式，检查字符和空列。',repeatView:'同一货号的角度重复。',limit:'超出输入上限，请分批核对。',repeated:'此货号重复，首次出现于第 {n} 行。',ambiguous:'文件名有歧义，与第 {n} 行重合。',overwrite:'替换当前清单及文件名？',reset:'清空清单和文件名？',breaks:'所选文件名中有换行或纯空格，无法逐行处理。本次没有追加文件。'
+   foot:'文件名只在本页处理，刷新即清空。核对结果不判断画面内容、清晰度或文件是否损坏。两份 CSV 分别列出全部异常和齐套款文件，不受筛选影响。在表格软件中请将货号列按文本导入，以保留前导零。',
+   empty:'先填写拍摄清单，或载入示例。',complete:'当前筛选下没有记录。',invalid:'请先修正输入问题。',missingFile:'未找到对应文件',format:'请使用「货号,角度1,角度2」格式，检查字符和空列。',repeatView:'同一货号的角度重复。',limit:'超出输入上限，请分批核对。',repeated:'此货号重复，首次出现于第 {n} 行。',ambiguous:'文件名有歧义，与第 {n} 行重合。',overwrite:'替换当前清单及文件名？',reset:'清空清单和文件名？',breaks:'所选文件名中有换行或纯空格，无法逐行处理。本次没有追加文件。'
  },
  en:{
+   exportSets:'Export complete sets CSV',setHint:'Each planned view must have exactly one match. Inspect the photos before delivery.',service:'Need renamed and resized files in a ZIP? View the two-photo trial online (Chinese).',
    title:'Product shot list checker',intro:'Match filenames to planned SKU views and spot gaps, conflicts and unlisted files.',demo:'Load demo',clear:'Clear',private:'Local filename check',
    sheet:'Shot list',names:'Photo filenames',choose:'Choose files',planHint:'Enter one SKU and all required views per line, separated by commas or tabs. Omit the header.',photoHint:'Paste one filename per line or choose files to append their names. Image contents stay unread.',
    rules:'Naming rules and limits',instructions:'Use SKU_view.extension. SKU and view are case sensitive, with up to 100 characters each. Start with a letter or number. Hyphens, underscores and periods are allowed except for a final period. Blank lines are skipped. Correct repeated SKUs, repeated views or ambiguous filename combinations before exporting. Limit each batch to 10,000 SKUs, 20,000 planned views and 20,000 files. Each input accepts up to 2 million characters.',formats:'Supported extensions are case insensitive: '+PhotoCheck.extensions.toUpperCase()+'. Paste names without paths or quotes. Unsupported or unmatched files appear as unlisted. Two files for one view count as a conflict even with different extensions.',
    ok:'Complete views',missing:'Missing views',duplicate:'Conflicting views',unknown:'Unlisted files',issues:'All issues',onlyMissing:'Missing only',all:'All records',download:'Export reshoots & issues CSV',sku:'SKU',view:'View',status:'Status',expected:'Expected stem',file:'Related file',prev:'Previous',next:'Next',
-   foot:'Names stay on this page and are cleared on reload. This check cannot verify photo content, quality or corruption. The CSV covers all issues, regardless of filters. Import the SKU column as text to keep leading zeros.',
-   empty:'Enter a shot list or load the demo.',complete:'No records match this filter.',invalid:'Correct the input issues above.',missingFile:'Reshoot needed',format:'Use SKU,view1,view2. Check for invalid characters or empty fields.',repeatView:'Repeated view for this SKU.',limit:'Input limit exceeded. Split this batch.',repeated:'Repeated SKU, first listed on line {n}.',ambiguous:'This filename also matches line {n}.',overwrite:'Replace the current shot list and filenames?',reset:'Clear the shot list and filenames?',breaks:'A filename contains a line break or only spaces. No files were added.'
+   foot:'Names stay on this page and are cleared on reload. This check cannot verify photo content, quality or corruption. The issues and complete sets CSVs ignore preview filters. Import the SKU column as text to keep leading zeros.',
+   empty:'Enter a shot list or load the demo.',complete:'No records match this filter.',invalid:'Correct the input issues above.',missingFile:'No matching filename',format:'Use SKU,view1,view2. Check for invalid characters or empty fields.',repeatView:'Repeated view for this SKU.',limit:'Input limit exceeded. Split this batch.',repeated:'Repeated SKU, first listed on line {n}.',ambiguous:'This filename also matches line {n}.',overwrite:'Replace the current shot list and filenames?',reset:'Clear the shot list and filenames?',breaks:'A filename contains a line break or only spaces. No files were added.'
  }};
  const labels={zh:{ok:'已齐',missing:'缺图',duplicate:'重号',unknown:'未登记'},en:{ok:'Complete',missing:'Missing',duplicate:'Conflict',unknown:'Unlisted'}};
  const demo={zh:['001,正面,背面,细节\n灯-02,正面,背面','001_正面.jpg\n001_细节.jpg\n001_细节.png\n灯-02_正面.JPG\n灯-02_背面.jpg\n003_正面.jpg'],en:['001,front,back,detail\nLAMP-02,front,back','001_front.jpg\n001_detail.jpg\n001_detail.png\nLAMP-02_front.JPG\nLAMP-02_back.jpg\n003_front.jpg']};
@@ -261,6 +288,10 @@ const PhotoCheck=(()=>{
    const {count,planned,received,summary,errors}=result,l=copy[lang],zh=lang==='zh';
    text('errors',errors.slice(0,12).map(e=>(e.line?(zh?'第 '+e.line+' 行　':'Line '+e.line+' · '):'')+l[e.kind].replace('{n}',e.earlier)).join('\n')+(errors.length>12?'\n…':''));
    $('errors').hidden=!errors.length;
+   const sets=PhotoCheck.completeSets(result);
+   $('setPanel').hidden=!!errors.length||!planned;
+   $('exportSets').disabled=!sets.count;
+   text('setSummary',zh?'按文件名齐套 '+sets.count+' 款 · 待核对 '+(count-sets.count)+' 款':sets.count+' of '+count+' SKUs complete by filename · '+(count-sets.count)+' on hold');
    $('download').disabled=!!errors.length||!planned||!summary.missing&&!summary.duplicate&&!summary.unknown;
    $('clear').disabled=!hasInput();
    text('sheetCount',errors.length?l.invalid:zh?count+' 款 · 应拍 '+planned+' 个角度':count+' SKUs · '+planned+' planned views');
@@ -311,13 +342,14 @@ const PhotoCheck=(()=>{
  $('clear').onclick=()=>{if(!hasInput()||confirm(copy[lang].reset))reset(['',''])};
  for(const el of document.querySelectorAll('[data-filter]'))el.onclick=()=>{mode=el.dataset.filter;page=0;draw()};
  $('prev').onclick=()=>{page--;draw()};$('next').onclick=()=>{page++;draw()};
- $('download').onclick=()=>{
-   const data=PhotoCheck.csv(result,{...copy[lang],...labels[lang]});
+ function downloadCsv(data,filename){
    const blob=new Blob([data],{type:'text/csv;charset=utf-8'});
    const url=URL.createObjectURL(blob),a=document.createElement('a');
-   a.download=lang==='zh'?'补拍与异常清单.csv':'reshoots-and-issues.csv';
+   a.download=filename;
    a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- };
+ }
+ $('download').onclick=()=>downloadCsv(PhotoCheck.csv(result,{...copy[lang],...labels[lang]}),lang==='zh'?'补拍与异常清单.csv':'reshoots-and-issues.csv');
+ $('exportSets').onclick=()=>downloadCsv(PhotoCheck.setsCsv(result,copy[lang]),lang==='zh'?'按文件名齐套的款式.csv':'complete-sets-by-filename.csv');
  language(lang);
 })();
 </script>

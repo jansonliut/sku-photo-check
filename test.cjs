@@ -89,6 +89,42 @@ test('CSV is a UTF-8 BOM report with all exceptions, quoted cells, CRLF and no c
   assert.doesNotMatch(csv,/001_ok/);
 });
 
+test('Set export holds the whole SKU for one missing view or a conflict', () => {
+  const sheet='001,front,back\n002,front,back\n003,front,back';
+  const files='001_front.jpg\n002_front.jpg\n002_back.jpg\n002_back.png\n003_back.JPG\n003_front.webp\nextra.png';
+  const r=core.audit(sheet,files);
+  assert.equal(core.completeSets(r).count,1);
+  assert.equal(core.setsCsv(r,labels),'\uFEFF"SKU","View","File"\r\n"003","front","003_front.webp"\r\n"003","back","003_back.JPG"\r\n');
+  assert.match(core.csv(r,labels),/extra.png/);
+  assert.match(core.csv(r,labels),/002_back.png/);
+  const fixed=core.audit(sheet,files.replace('002_back.png','001_back.jpg'));
+  assert.equal(core.completeSets(fixed).count,3);
+  assert.equal(core.completeSets(fixed).rows.length,6);
+  assert.doesNotMatch(core.setsCsv(fixed,labels),/extra/);
+});
+
+test('No misleading set export for empty, invalid or incomplete plans', () => {
+  for(const sheet of ['', 'A,a\nA,b', 'A,a,b', 'A,a\nB,b,b']){
+    const r=core.audit(sheet,'A_a.jpg');
+    assert.deepEqual(clean(core.completeSets(r)),{count:0,rows:[]});
+    assert.throws(()=>core.setsCsv(r,labels));
+  }
+});
+
+test('An all-complete plan preserves original filenames and ignores unlisted inputs', () => {
+  const r=core.audit('007,正面\né,1','e\u0301_1.JPG\n007_正面.png\n=1+2.jpg');
+  assert.equal(core.completeSets(r).count,2);
+  const csv=core.setsCsv(r,labels);
+  assert.match(csv,/"007","正面","007_正面.png"/);
+  assert.match(csv,/"é","1","e\u0301_1.JPG"/);
+  assert.doesNotMatch(csv,/=1/);
+});
+
+test('The optional online link is static, contains no filenames and sends no referrer', () => {
+  assert.equal(html.match(/<a\s/g).length,1);
+  assert.match(html,/<a data-copy="service" href="https:\/\/qipian-studio\.janson124\.chatgpt\.site\/\?source=offline#ask" target="_blank" rel="noopener noreferrer">/);
+});
+
 test('Spreadsheet formula injection is neutralized in untrusted filenames', () => {
   for (const name of ['=2+2.jpg',' +4.jpg','-2.jpg','@example.jpg','\t0.png','＝abc.png','\u200B@sum.jpeg','＋1.png','\uFEFF-x.png']){
     assert.ok(core.csvCell(name).startsWith('"'+ "'"));

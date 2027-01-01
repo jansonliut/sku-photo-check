@@ -4,12 +4,18 @@
 
 摄影棚收工前，核对每款的正面、背面、细节图是否拍齐。把异常清单发给摄影师，保留货号前导零。
 
+## 哪些款可以先交？
+
+[下载离线版 v1.1.0](https://github.com/jansonliut/sku-photo-check/releases/download/v1.1.0/sku-photo-check.html)，打开后点 **载入示例**。这次演示有两款，点 **导出齐套款 CSV**，只会列出 `灯-02` 的正面和背面原文件名。货号 `001` 的正面虽然在，背面缺了，细节图又有两个版本，整款都留待核对。点 **导出补拍与异常 CSV** 可以把缺图、重号和未登记项发给摄影师。
+
+齐套清单按计划顺序列出货号、角度和原文件名，不会移动或改写照片。按文件名匹配后仍需看图确认。这个新导出功能先在离线版提供。离线核对无需联网，只有主动点击页尾的服务链接才会打开外部网页。
+
 ## 一分钟试用
 
 1. 在线打开或下载后用电脑浏览器打开，点 **载入示例**。也可直接保存仓库中的 `index.html`。
 2. 左侧输入计划，每行一个货号及所需角度，逗号或制表符分隔，不带表头。
 3. 右侧粘贴文件名，每行一个，或点 **选择文件**。使用 `货号_角度.扩展名`，货号和角度区分大小写。选择文件会追加已有列表。
-4. 检查缺图、重号和未登记项。导出的 CSV 含全部异常，筛选仅影响预览。在表格软件中把货号列作为文本导入。
+4. 检查缺图、重号和未登记项。异常 CSV 含全部异常，筛选仅影响预览。在表格软件中把货号列作为文本导入。
 
 ```text
 001,正面,背面,细节
@@ -39,6 +45,8 @@ JKT-06_04.jpg
 清单会同时报出缺少 `JKT-06_03` 和未登记的 `JKT-06_3.jpg`。先打开第三张看一眼。如果确实是这款夹克的背面，补上序号前面的零再核对，四张就齐了。如果拍的是别的角度，保留原图并向供应商要背面图。
 
 ## English
+
+**Which SKUs can move on to visual review?** In the [offline version](https://github.com/jansonliut/sku-photo-check/releases/latest/download/sku-photo-check.html), choose **EN → Load demo → Export complete sets CSV**. Only LAMP-02 appears. SKU 001 has a missing back view and two detail files, so the entire SKU stays on hold. You get the original filenames in shot list order. No photos are moved or renamed. The optional service link opens online only when you click it.
 
 Open the [download](https://github.com/jansonliut/sku-photo-check/releases/latest/download/sku-photo-check.html) in a browser and choose **EN → Load demo**. Enter one row per product such as `001,front,back,detail`. Paste filenames like `001_front.jpg`, one per line, or choose local files. The tool reads names only, runs offline, and exports missing views, conflicting filenames and unlisted files in a UTF-8 CSV. Import SKUs as text. Inspect image quality and identity separately.
 
